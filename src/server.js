@@ -11,7 +11,20 @@ function readNumber(name, fallback, min, max) {
   return value;
 }
 
+function validateProxy() {
+  if (!process.execArgv.includes('--use-env-proxy') && env.NODE_USE_ENV_PROXY !== '1') {
+    throw new Error('请使用 npm run start:proxy 启动代理模式');
+  }
+  const value = env.https_proxy ?? env.HTTPS_PROXY;
+  if (!value) {
+    throw new Error('代理模式需要设置 HTTPS_PROXY');
+  }
+}
+
 try {
+  if (process.argv[2] === '--proxy') {
+    validateProxy();
+  }
   const host = env.HOST || '127.0.0.1';
   const port = readNumber('PORT', 3000, 1, 65535);
   const token = env.API_TOKEN?.trim();

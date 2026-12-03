@@ -45,6 +45,27 @@ cp .env.example .env
 | `UPSTREAM_TIMEOUT_MS` | `10000` | 上游请求超时，单位毫秒 |
 | `WEB_CACHE_TTL_MS` | `900000` | 网页模式的内存缓存有效期，单位毫秒。设为 `0` 可关闭 |
 
+## 通过出站代理查询
+
+代理模式需要 Node.js 22.21+ 或 24.5+。将 `HTTPS_PROXY` 配在 `.env` 或进程环境中，然后运行 `npm run start:proxy`。快递鸟的 Python 请求和快递100的 Node.js 请求均使用该代理。 `NO_PROXY` 可配置直连的主机。 [Node.js 官方文档](https://nodejs.org/learn/http/enterprise-network-configuration)
+
+可以在本机或自己的服务器上运行 Tinyproxy。在其配置文件中设置监听地址、端口及允许连接的客户端。本地测试可使用以下配置。 [Tinyproxy GitHub 仓库](https://github.com/tinyproxy/tinyproxy)
+
+```text
+Listen 127.0.0.1
+Port 8080
+Allow 127.0.0.1
+ConnectPort 443
+```
+
+Tinyproxy 启动后运行 API。
+
+```bash
+HTTPS_PROXY=http://127.0.0.1:8080 NO_PROXY=localhost,127.0.0.1 npm run start:proxy
+```
+
+本机代理沿用本机的公网出口。部署到自己的代理服务器时，将 `HTTPS_PROXY` 指向该服务器上的代理地址。代理模式沿用各查询服务的验证和额度规则。
+
 ## 接口
 
 - `GET /healthz` 返回 `{"ok":true}`，用于检查服务进程。
