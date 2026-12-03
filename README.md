@@ -1,13 +1,15 @@
 # 快递查询 API
 
-一个可自托管的 JSON API。提交运单号，返回快递状态、最新节点和完整轨迹。使用 Node.js 22.9 或更新版本，无需安装第三方依赖。
+一个可自托管的 JSON API。提交运单号，返回快递状态、最新节点和完整轨迹。API 服务使用 Node.js 22.9 或更新版本。默认网页模式还需要 Python 3.10 或更新版本及 Requests。
 
 ## 本地试用
 
 ```bash
 git clone https://github.com/lizi-learn/parcel-tracking-api.git
 cd parcel-tracking-api
-TRACKING_PROVIDER=kdniao-web npm start
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-web.txt
+KDNIAO_WEB_PYTHON=.venv/bin/python npm start
 ```
 
 在另一个终端执行，把示例号换成自己的运单号。
@@ -17,7 +19,7 @@ curl -sS http://127.0.0.1:3000/v1/track \
   --json '{"trackingNumber":"DEMO123456"}'
 ```
 
-网页模式调用快递鸟的公开查件入口，支持按单号查询。网页接口可能随官网调整。遇到验证码或隐私验证时返回 `VERIFICATION_REQUIRED`，可通过快递鸟官网或小程序完成验证。 [快递鸟公开查件](https://www.kdniao.com/)
+网页模式使用同一个 Python 会话打开快递鸟的查件页，再提交运单号并读取轨迹。上游要求验证码或隐私验证时，API 返回 `VERIFICATION_REQUIRED`，可通过快递鸟官网或小程序完成验证。 [快递鸟公开查件](https://www.kdniao.com/)
 
 ## 接入快递鸟官方 API
 
@@ -25,11 +27,12 @@ curl -sS http://127.0.0.1:3000/v1/track \
 cp .env.example .env
 ```
 
-启动前在 `.env` 填入 `KDNIAO_EBUSINESS_ID` 和 `KDNIAO_API_KEY`，并确认商户已开通快递查询接口 8002。填写后运行 `npm start`。官方模式支持商户指定快递公司编码和承运商要求的核验字段。 [快递鸟接口文档](https://www.kdniao.com/api-trackexpress)
+在 `.env` 设置 `TRACKING_PROVIDER=kdniao`，填入 `KDNIAO_EBUSINESS_ID` 和 `KDNIAO_API_KEY`，并确认商户已开通快递查询接口 8002。官方模式只需要 Node.js。填写后运行 `npm start`。官方模式支持商户指定快递公司编码和承运商要求的核验字段。 [快递鸟接口文档](https://www.kdniao.com/api-trackexpress)
 
 | 配置项 | 默认值 | 用途 |
 | --- | --- | --- |
-| `TRACKING_PROVIDER` | `kdniao` | `kdniao` 为官方模式，`kdniao-web` 为网页模式 |
+| `TRACKING_PROVIDER` | `kdniao-web` | `kdniao-web` 为网页模式，`kdniao` 为官方模式 |
+| `KDNIAO_WEB_PYTHON` | `python3` | 网页模式使用的 Python 命令或路径 |
 | `HOST` | `127.0.0.1` | 监听地址 |
 | `PORT` | `3000` | 监听端口 |
 | `API_TOKEN` | 空 | 设置后，查件请求须携带 `Authorization: Bearer <token>`。监听非本机地址时必填 |
@@ -84,13 +87,13 @@ cp .env.example .env
 | 415 | 请求体类型不受支持 |
 | 422 | 网页入口要求验证 |
 | 502 | 上游拒绝、不可达或响应异常 |
-| 503 | 上游暂时限流 |
+| 503 | 上游暂时限流，或缺少网页模式的 Python 依赖 |
 | 504 | 上游请求超时 |
 
 服务不记录或缓存运单数据。部署时通过 HTTPS 提供接口，并将 `.env` 留在服务所在机器。
 
 ## 测试与许可
 
-运行 `npm test`。测试使用虚构的轨迹数据，覆盖签名、状态转换、空结果和验证响应。
+运行 `npm test` 验证签名、状态转换、空结果和验证响应。安装网页模式依赖后，可运行 `.venv/bin/python -m unittest discover -s test` 验证网页查询流程。测试均使用虚构运单。
 
 [MIT License](LICENSE)

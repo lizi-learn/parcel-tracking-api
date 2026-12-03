@@ -27,10 +27,9 @@ function webProvider(data) {
   return createProvider({
     name: 'kdniao-web',
     timeoutMs: 1000,
-    fetchImpl: async (url, options) => {
-      assert.match(url, /\/website\/waybill\/track\/query$/);
-      assert.equal(JSON.parse(options.body).waybillCode, trackingNumber);
-      return Response.json({ code: 200, data });
+    webLookup: async (number) => {
+      assert.equal(number, trackingNumber);
+      return { status: 200, data: { code: 200, data } };
     },
   });
 }
@@ -121,7 +120,7 @@ test('网页响应不合法或上游不可用时返回错误', async () => {
   await assert.rejects(invalid({ trackingNumber }), { code: 'UPSTREAM_BAD_RESPONSE' });
   const limited = createProvider({
     name: 'kdniao-web', timeoutMs: 1000,
-    fetchImpl: async () => new Response(null, { status: 429 }),
+    webLookup: async () => ({ status: 429 }),
   });
   await assert.rejects(limited({ trackingNumber }), { code: 'UPSTREAM_RATE_LIMITED' });
 });

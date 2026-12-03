@@ -15,7 +15,7 @@ try {
   const host = env.HOST || '127.0.0.1';
   const port = readNumber('PORT', 3000, 1, 65535);
   const token = env.API_TOKEN?.trim();
-  const name = env.TRACKING_PROVIDER || 'kdniao';
+  const name = env.TRACKING_PROVIDER || 'kdniao-web';
   if (!token && !['127.0.0.1', '::1', 'localhost'].includes(host)) {
     throw new Error('监听非本机地址时需要设置 API_TOKEN');
   }
@@ -23,6 +23,7 @@ try {
     name,
     merchantId: env.KDNIAO_EBUSINESS_ID?.trim(),
     apiKey: env.KDNIAO_API_KEY?.trim(),
+    pythonBin: env.KDNIAO_WEB_PYTHON || 'python3',
     timeoutMs: readNumber('UPSTREAM_TIMEOUT_MS', 10000, 100, 60000),
   });
 

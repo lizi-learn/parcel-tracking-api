@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { ApiError } from './errors.js';
+import { lookupWebsite } from './web-client.js';
 
 const officialUrl = 'https://api.kdniao.com/Ebusiness/EbusinessOrderHandle.aspx';
-const webUrl = 'https://coporate.kdniao.com/collecting-service/website/waybill/track/query';
 
 const statuses = new Map([
   ['0', 'no_tracking'],
@@ -80,12 +80,7 @@ async function fetchJson(fetchImpl, url, options, timeoutMs) {
     }
     throw new ApiError(502, 'UPSTREAM_UNAVAILABLE', '无法连接快递鸟');
   }
-  if (response.status === 429) {
-    throw new ApiError(503, 'UPSTREAM_RATE_LIMITED', '快递鸟暂时限制了查询频率');
-  }
-  if (!response.ok) {
-    throw new ApiError(502, 'UPSTREAM_UNAVAILABLE', '快递鸟暂时无法处理查询');
-  }
+  checkStatus(response.status);
   try {
     return await response.json();
   } catch {
@@ -93,6 +88,15 @@ async function fetchJson(fetchImpl, url, options, timeoutMs) {
       throw new ApiError(504, 'UPSTREAM_TIMEOUT', '快递鸟响应读取超时');
     }
     throw badResponse();
+  }
+}
+
+function checkStatus(status) {
+  if (status === 429) {
+    throw new ApiError(503, 'UPSTREAM_RATE_LIMITED', '快递鸟暂时限制了查询频率');
+  }
+  if (!Number.isInteger(status) || status < 200 || status >= 300) {
+    throw new ApiError(502, 'UPSTREAM_UNAVAILABLE', '快递鸟暂时无法处理查询');
   }
 }
 
@@ -132,23 +136,13 @@ function createOfficialProvider({ merchantId, apiKey, timeoutMs, fetchImpl }) {
   };
 }
 
-function createWebProvider({ timeoutMs, fetchImpl }) {
+function createWebProvider(webLookup) {
   return async ({ trackingNumber, carrierCode, customerName }) => {
     if (carrierCode || customerName) {
       throw new ApiError(400, 'UNSUPPORTED_PARAMETER', '网页模式仅接受 trackingNumber');
     }
-    const data = await fetchJson(fetchImpl, webUrl, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json;charset=utf-8',
-        origin: 'https://www.kdniao.com',
-        referer: 'https://www.kdniao.com/',
-      },
-      body: JSON.stringify({
-        waybillCode: trackingNumber,
-        key: Math.random().toString(32).toUpperCase().slice(2),
-      }),
-    }, timeoutMs);
+    const { status, data } = await webLookup(trackingNumber);
+    checkStatus(status);
     if (data?.code !== 200 || !data.data) {
       throw new ApiError(502, 'UPSTREAM_REJECTED', '快递鸟网页查询暂不可用');
     }
@@ -168,9 +162,17 @@ function createWebProvider({ timeoutMs, fetchImpl }) {
   };
 }
 
-export function createProvider({ name, merchantId, apiKey, timeoutMs, fetchImpl = fetch }) {
+export function createProvider({
+  name,
+  merchantId,
+  apiKey,
+  timeoutMs,
+  pythonBin,
+  fetchImpl = fetch,
+  webLookup = (trackingNumber) => lookupWebsite(trackingNumber, timeoutMs, pythonBin),
+}) {
   if (name === 'kdniao-web') {
-    return createWebProvider({ timeoutMs, fetchImpl });
+    return createWebProvider(webLookup);
   }
   if (name !== 'kdniao') {
     throw new Error('TRACKING_PROVIDER 必须为 kdniao 或 kdniao-web');
