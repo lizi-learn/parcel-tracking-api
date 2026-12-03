@@ -3,6 +3,8 @@ import { ApiError } from './errors.js';
 import { lookupWebsite } from './web-client.js';
 
 const officialUrl = 'https://api.kdniao.com/Ebusiness/EbusinessOrderHandle.aspx';
+const maxCachedParcels = 128;
+const defaultCacheTtlMs = 15 * 60 * 1000;
 
 const statuses = new Map([
   ['0', 'no_tracking'],
@@ -62,6 +64,8 @@ function result(provider, trackingNumber, carrierCode, traces, stateEx = null, s
     trackingNumber,
     carrierCode,
     provider,
+    freshness: 'live',
+    checkedAt: new Date().toISOString(),
     status: status ?? (latest ? 'unknown' : 'no_tracking'),
     statusCode,
     latest,
@@ -136,29 +140,75 @@ function createOfficialProvider({ merchantId, apiKey, timeoutMs, fetchImpl }) {
   };
 }
 
-function createWebProvider(webLookup) {
+async function queryWebsite(webLookup, trackingNumber) {
+  const { status, data } = await webLookup(trackingNumber);
+  checkStatus(status);
+  if (data?.code !== 200 || !data.data) {
+    throw new ApiError(502, 'UPSTREAM_REJECTED', '快递鸟网页查询暂不可用');
+  }
+  const { traces, specialShipper, shipperCode } = data.data;
+  const lastTime = Array.isArray(traces) ? traces.at(-1)?.acceptTime : null;
+  if (Number(specialShipper) === 1 || (typeof lastTime === 'string' && lastTime.endsWith(' '))) {
+    const url = new URL('https://www.kdniao.com/');
+    url.searchParams.set('deliverNumber', trackingNumber);
+    throw new ApiError(422, 'VERIFICATION_REQUIRED', '此运单需要在快递鸟网页或小程序完成验证', {
+      verificationUrl: url.href,
+    });
+  }
+  if (!Array.isArray(traces)) {
+    throw badResponse();
+  }
+  const events = traces.filter((trace) => trace?.location !== '快递鸟')
+    .map((trace) => normalizeTrace(trace, {
+      time: 'acceptTime', description: 'acceptStation', location: 'location', code: 'action',
+    }));
+  return result('kdniao-web', trackingNumber, shipperCode || null, events);
+}
+
+function createWebProvider(webLookup, cacheTtlMs) {
+  const cache = new Map();
+  const inFlight = new Map();
+
+  function forget(trackingNumber) {
+    clearTimeout(cache.get(trackingNumber)?.timer);
+    cache.delete(trackingNumber);
+  }
+
+  async function refresh(trackingNumber) {
+    try {
+      const live = await queryWebsite(webLookup, trackingNumber);
+      if (cacheTtlMs > 0 && live.traces.length > 0) {
+        forget(trackingNumber);
+        if (cache.size >= maxCachedParcels) {
+          forget(cache.keys().next().value);
+        }
+        const timer = setTimeout(() => cache.delete(trackingNumber), cacheTtlMs);
+        timer.unref();
+        cache.set(trackingNumber, { result: live, timer });
+      }
+      return live;
+    } catch (error) {
+      const previous = cache.get(trackingNumber)?.result;
+      if (error instanceof ApiError && error.code === 'VERIFICATION_REQUIRED' && previous) {
+        return {
+          ...previous,
+          freshness: 'cached',
+          refreshError: { code: error.code, details: error.details },
+        };
+      }
+      throw error;
+    }
+  }
+
   return async ({ trackingNumber, carrierCode, customerName }) => {
     if (carrierCode || customerName) {
       throw new ApiError(400, 'UNSUPPORTED_PARAMETER', '网页模式仅接受 trackingNumber');
     }
-    const { status, data } = await webLookup(trackingNumber);
-    checkStatus(status);
-    if (data?.code !== 200 || !data.data) {
-      throw new ApiError(502, 'UPSTREAM_REJECTED', '快递鸟网页查询暂不可用');
+    if (!inFlight.has(trackingNumber)) {
+      const pending = refresh(trackingNumber).finally(() => inFlight.delete(trackingNumber));
+      inFlight.set(trackingNumber, pending);
     }
-    const { traces, specialShipper, shipperCode } = data.data;
-    const lastTime = Array.isArray(traces) ? traces.at(-1)?.acceptTime : null;
-    if (Number(specialShipper) === 1 || (typeof lastTime === 'string' && lastTime.endsWith(' '))) {
-      throw new ApiError(422, 'VERIFICATION_REQUIRED', '此运单需要在快递鸟网页或小程序完成验证');
-    }
-    if (!Array.isArray(traces)) {
-      throw badResponse();
-    }
-    const events = traces.filter((trace) => trace?.location !== '快递鸟')
-      .map((trace) => normalizeTrace(trace, {
-        time: 'acceptTime', description: 'acceptStation', location: 'location', code: 'action',
-      }));
-    return result('kdniao-web', trackingNumber, shipperCode || null, events);
+    return inFlight.get(trackingNumber);
   };
 }
 
@@ -168,11 +218,12 @@ export function createProvider({
   apiKey,
   timeoutMs,
   pythonBin,
+  cacheTtlMs = defaultCacheTtlMs,
   fetchImpl = fetch,
   webLookup = (trackingNumber) => lookupWebsite(trackingNumber, timeoutMs, pythonBin),
 }) {
   if (name === 'kdniao-web') {
-    return createWebProvider(webLookup);
+    return createWebProvider(webLookup, cacheTtlMs);
   }
   if (name !== 'kdniao') {
     throw new Error('TRACKING_PROVIDER 必须为 kdniao 或 kdniao-web');

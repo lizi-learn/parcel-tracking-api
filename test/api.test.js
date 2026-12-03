@@ -75,6 +75,62 @@ test('网页查询区分无轨迹和需要验证', async (t) => {
   assert.equal((await response.json()).error.code, 'VERIFICATION_REQUIRED');
 });
 
+test('网页验证时只回退到该运单上一次成功的完整轨迹', async (t) => {
+  let calls = 0;
+  const track = createProvider({
+    name: 'kdniao-web',
+    timeoutMs: 1000,
+    webLookup: async () => ({
+      status: 200,
+      data: {
+        code: 200,
+        data: ++calls === 1
+          ? { traces: [{ acceptTime: '2026-01-01 14:00:00', acceptStation: '已签收', action: '3' }] }
+          : { traces: [{ acceptTime: '2026-01-01 15:00:00 ', acceptStation: '验证前的内容' }] },
+      },
+    }),
+  });
+  const origin = await serve(t, track);
+  const first = await post(origin, { trackingNumber });
+  assert.equal(first.status, 200);
+  const live = await first.json();
+  assert.equal(live.freshness, 'live');
+  const second = await post(origin, { trackingNumber });
+  assert.equal(second.status, 200);
+  const cached = await second.json();
+  assert.equal(cached.freshness, 'cached');
+  assert.equal(cached.checkedAt, live.checkedAt);
+  assert.deepEqual(cached.traces, live.traces);
+  assert.equal(cached.refreshError.code, 'VERIFICATION_REQUIRED');
+  assert.match(cached.refreshError.details.verificationUrl, /deliverNumber=DEMO123456$/);
+  const other = await post(origin, { trackingNumber: 'DEMO000002' });
+  assert.equal(other.status, 422);
+  const rejected = await other.json();
+  assert.match(rejected.error.details.verificationUrl, /deliverNumber=DEMO000002$/);
+  assert.equal('traces' in rejected, false);
+});
+
+test('同一运单的并发查件共用一次网页请求', async () => {
+  let calls = 0;
+  const { promise, resolve } = Promise.withResolvers();
+  const track = createProvider({
+    name: 'kdniao-web',
+    timeoutMs: 1000,
+    cacheTtlMs: 0,
+    webLookup: async () => {
+      calls++;
+      return promise;
+    },
+  });
+  const results = Promise.all([track({ trackingNumber }), track({ trackingNumber })]);
+  resolve({ status: 200, data: { code: 200, data: { traces: [] } } });
+  const [first, second] = await results;
+  assert.equal(calls, 1);
+  assert.equal(first, second);
+  await track({ trackingNumber });
+  assert.equal(calls, 2);
+});
+
 test('官方接口使用 8002 签名并转发承运商核验字段', async () => {
   const track = createProvider({
     name: 'kdniao',

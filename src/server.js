@@ -25,6 +25,7 @@ try {
     apiKey: env.KDNIAO_API_KEY?.trim(),
     pythonBin: env.KDNIAO_WEB_PYTHON || 'python3',
     timeoutMs: readNumber('UPSTREAM_TIMEOUT_MS', 10000, 100, 60000),
+    cacheTtlMs: readNumber('WEB_CACHE_TTL_MS', 900000, 0, 3600000),
   });
 
   const server = createApi({ track, token });

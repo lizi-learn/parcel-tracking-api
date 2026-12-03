@@ -109,7 +109,9 @@ export function createApi({ track, token }) {
         }
         if (error instanceof ApiError) {
           const headers = error.status === 413 ? { connection: 'close' } : undefined;
-          sendJson(response, error.status, { error: { code: error.code, message: error.message } }, headers);
+          sendJson(response, error.status, {
+            error: { code: error.code, message: error.message, details: error.details },
+          }, headers);
           return;
         }
         console.error('处理快递查询时出现内部错误');
