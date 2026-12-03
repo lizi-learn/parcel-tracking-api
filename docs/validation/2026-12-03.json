@@ -1,0 +1,1442 @@
+{
+  "date": "2026-12-03",
+  "testedCommit": "e1540392e238d58c10cc077de5ab8df442c94e70",
+  "endpoint": "POST /v1/track",
+  "method": {
+    "samples": "100 个去重的公开文档、SDK、沙箱和格式测试样例。",
+    "localContractCheck": "逐条请求本地 HTTP API。用模拟上游验证有轨迹、无轨迹、需验证码、备用成功和上游故障，每种 20 条。",
+    "kdniaoWeb": "经本地 Tinyproxy 逐条调用快递鸟网页。批量组关闭快递100备用和缓存，保留免费额度用于默认链路对照和抽查。",
+    "control": "单独使用一条已知签收状态的 EMS 运单，经默认链路实时验证。此对照在 100 条公开样例之外。"
+  },
+  "summary": {
+    "uniqueSamples": 100,
+    "liveKdniaoWebRequests": 26,
+    "localHttpContractChecks": 100,
+    "localHttpContractPassed": 100,
+    "localHttpContractScenarios": {
+      "tracks": 20,
+      "no_tracks": 20,
+      "captcha": 20,
+      "fallback": 20,
+      "upstream_unavailable": 20
+    },
+    "validHttpJsonResponses": 26,
+    "httpStatusCounts": {
+      "422": 17,
+      "502": 9
+    },
+    "errorCodeCounts": {
+      "VERIFICATION_REQUIRED": 17,
+      "UPSTREAM_UNAVAILABLE": 9
+    },
+    "outcomeCounts": {
+      "api_error": 26
+    },
+    "medianLatencyMs": 2900.0,
+    "p95LatencyMs": 7014,
+    "sourceKinds": {
+      "官方接口文档样例": 4,
+      "官方SDK示例": 4,
+      "官方查询说明样例": 4,
+      "官方沙箱样例": 8,
+      "开源格式测试样例": 80
+    },
+    "sourceGroups": {
+      "www.kdniao.com": 3,
+      "github.com/kuaidi100-api/java-demo": 4,
+      "help.17track.net": 4,
+      "docs.easypost.com": 8,
+      "github.com/UPS-API/api-documentation": 1,
+      "github.com/kodephp/express-api": 16,
+      "github.com/jkeen/tracking_number_data": 64
+    }
+  },
+  "liveRun": {
+    "stopReason": "出现连续的上游不可用。随后对下一样例单独检查，快递鸟查询接口返回 HTTP 403。",
+    "unattemptedLiveCases": 74,
+    "postBatchUpstreamProbeHttp": 403
+  },
+  "knownShipmentControl": {
+    "http": 200,
+    "provider": "kuaidi100",
+    "status": "delivered",
+    "tracks": 16,
+    "matchesKnownEvent": true
+  },
+  "results": [
+    {
+      "case": 1,
+      "source": "https://www.kdniao.com/api-trackexpress",
+      "sourceKind": "官方接口文档样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 1701
+      }
+    },
+    {
+      "case": 2,
+      "source": "https://www.kdniao.com/api-trackexpress",
+      "sourceKind": "官方接口文档样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 2716
+      }
+    },
+    {
+      "case": 3,
+      "source": "https://www.kdniao.com/api-trackexpress",
+      "sourceKind": "官方接口文档样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 3204
+      }
+    },
+    {
+      "case": 4,
+      "source": "https://github.com/kuaidi100-api/java-demo/blob/master/src/test/java/BaseServiceTest.java",
+      "sourceKind": "官方SDK示例",
+      "sampleCarrier": "YTO",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 3859
+      },
+      "kuaidi100SpotCheck": {
+        "http": 502,
+        "status": null,
+        "errorCode": "UPSTREAM_BAD_RESPONSE",
+        "tracks": null
+      }
+    },
+    {
+      "case": 5,
+      "source": "https://github.com/kuaidi100-api/java-demo/blob/master/src/test/java/BaseServiceTest.java",
+      "sourceKind": "官方SDK示例",
+      "sampleCarrier": "YUNDA",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 3213
+      }
+    },
+    {
+      "case": 6,
+      "source": "https://github.com/kuaidi100-api/java-demo/blob/master/src/test/java/BaseServiceTest.java",
+      "sourceKind": "官方SDK示例",
+      "sampleCarrier": "SF",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 2438
+      }
+    },
+    {
+      "case": 7,
+      "source": "https://github.com/kuaidi100-api/java-demo/blob/master/src/test/java/BaseServiceTest.java",
+      "sourceKind": "官方SDK示例",
+      "sampleCarrier": "STO",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 7014
+      }
+    },
+    {
+      "case": 8,
+      "source": "https://help.17track.net/hc/zh-cn/articles/228250808-%E6%93%8D%E4%BD%9C%E8%AF%B4%E6%98%8E",
+      "sourceKind": "官方查询说明样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 7146
+      }
+    },
+    {
+      "case": 9,
+      "source": "https://help.17track.net/hc/zh-cn/articles/228250808-%E6%93%8D%E4%BD%9C%E8%AF%B4%E6%98%8E",
+      "sourceKind": "官方查询说明样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 2385
+      }
+    },
+    {
+      "case": 10,
+      "source": "https://help.17track.net/hc/zh-cn/articles/228250808-%E6%93%8D%E4%BD%9C%E8%AF%B4%E6%98%8E",
+      "sourceKind": "官方查询说明样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 502,
+        "outcome": "api_error",
+        "errorCode": "UPSTREAM_UNAVAILABLE",
+        "schemaOk": true,
+        "ms": 1499
+      }
+    },
+    {
+      "case": 11,
+      "source": "https://help.17track.net/hc/zh-cn/articles/228250808-%E6%93%8D%E4%BD%9C%E8%AF%B4%E6%98%8E",
+      "sourceKind": "官方查询说明样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 502,
+        "outcome": "api_error",
+        "errorCode": "UPSTREAM_UNAVAILABLE",
+        "schemaOk": true,
+        "ms": 2676
+      }
+    },
+    {
+      "case": 12,
+      "source": "https://docs.easypost.com/docs/trackers#test-tracking-codes",
+      "sourceKind": "官方沙箱样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 2547
+      },
+      "kuaidi100SpotCheck": {
+        "http": 200,
+        "status": "no_tracking",
+        "errorCode": null,
+        "tracks": 0
+      }
+    },
+    {
+      "case": 13,
+      "source": "https://docs.easypost.com/docs/trackers#test-tracking-codes",
+      "sourceKind": "官方沙箱样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 3988
+      }
+    },
+    {
+      "case": 14,
+      "source": "https://docs.easypost.com/docs/trackers#test-tracking-codes",
+      "sourceKind": "官方沙箱样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 2842
+      }
+    },
+    {
+      "case": 15,
+      "source": "https://docs.easypost.com/docs/trackers#test-tracking-codes",
+      "sourceKind": "官方沙箱样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 1552
+      }
+    },
+    {
+      "case": 16,
+      "source": "https://docs.easypost.com/docs/trackers#test-tracking-codes",
+      "sourceKind": "官方沙箱样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 502,
+        "outcome": "api_error",
+        "errorCode": "UPSTREAM_UNAVAILABLE",
+        "schemaOk": true,
+        "ms": 1872
+      }
+    },
+    {
+      "case": 17,
+      "source": "https://docs.easypost.com/docs/trackers#test-tracking-codes",
+      "sourceKind": "官方沙箱样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 6107
+      }
+    },
+    {
+      "case": 18,
+      "source": "https://docs.easypost.com/docs/trackers#test-tracking-codes",
+      "sourceKind": "官方沙箱样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 2411
+      }
+    },
+    {
+      "case": 19,
+      "source": "https://docs.easypost.com/docs/trackers#test-tracking-codes",
+      "sourceKind": "官方沙箱样例",
+      "sampleCarrier": null,
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 2284
+      }
+    },
+    {
+      "case": 20,
+      "source": "https://github.com/UPS-API/api-documentation/blob/main/Tracking.yaml",
+      "sourceKind": "官方接口文档样例",
+      "sampleCarrier": "UPS",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 422,
+        "outcome": "api_error",
+        "errorCode": "VERIFICATION_REQUIRED",
+        "schemaOk": true,
+        "ms": 3854
+      },
+      "kuaidi100SpotCheck": {
+        "http": 502,
+        "status": null,
+        "errorCode": "UPSTREAM_BAD_RESPONSE",
+        "tracks": null
+      }
+    },
+    {
+      "case": 21,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "SF",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 502,
+        "outcome": "api_error",
+        "errorCode": "UPSTREAM_UNAVAILABLE",
+        "schemaOk": true,
+        "ms": 4118
+      }
+    },
+    {
+      "case": 22,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "JD",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 502,
+        "outcome": "api_error",
+        "errorCode": "UPSTREAM_UNAVAILABLE",
+        "schemaOk": true,
+        "ms": 2958
+      }
+    },
+    {
+      "case": 23,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "JD",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 502,
+        "outcome": "api_error",
+        "errorCode": "UPSTREAM_UNAVAILABLE",
+        "schemaOk": true,
+        "ms": 2056
+      }
+    },
+    {
+      "case": 24,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "ZTO",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 502,
+        "outcome": "api_error",
+        "errorCode": "UPSTREAM_UNAVAILABLE",
+        "schemaOk": true,
+        "ms": 3163
+      }
+    },
+    {
+      "case": 25,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "YUNDA",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 502,
+        "outcome": "api_error",
+        "errorCode": "UPSTREAM_UNAVAILABLE",
+        "schemaOk": true,
+        "ms": 3608
+      }
+    },
+    {
+      "case": 26,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "FOURPX",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": {
+        "http": 502,
+        "outcome": "api_error",
+        "errorCode": "UPSTREAM_UNAVAILABLE",
+        "schemaOk": true,
+        "ms": 3117
+      }
+    },
+    {
+      "case": 27,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "FOURPX",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 28,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "JT",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 29,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "YTO",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 30,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "BEST",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 31,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "BEST",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 32,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "DEBANG",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 33,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "EMS",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 34,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "SF",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 35,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "ZTO",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 36,
+      "source": "https://github.com/kodephp/express-api/blob/e888a71c8a13b42e886671011218ef79f6995131/tests/Common/CourierRecognizerTest.php",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "STO",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 37,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/amazon.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Amazon",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 38,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/canadapost.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Canada Post",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 39,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/canpar.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Canpar",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 40,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/dhl.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "DHL",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 41,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/dpd.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "DPD",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 42,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/fedex.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "FedEx",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 43,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/gofo.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "GOFO Express",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 44,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/landmark.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Landmark Global LTN",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 45,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/lasership.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "LaserShip",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 46,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/old_dominion.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Old Dominion Freight Line",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 47,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/ontrac.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "OnTrac",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 48,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/purolator.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Purolator",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 49,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/s10.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "S10 International Standard",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 50,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/speedee.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Spee-Dee Delivery",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 51,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/ups.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "UPS",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 52,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/usps.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "United States Postal Service",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 53,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/yodel.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Yodel",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 54,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/yunexpress.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "YunExpress",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 55,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/amazon.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Amazon",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 56,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/canadapost.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Canada Post",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 57,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/canpar.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Canpar",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 58,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/dhl.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "DHL",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 59,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/dpd.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "DPD",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 60,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/fedex.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "FedEx",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 61,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/gofo.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "GOFO Express",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 62,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/landmark.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Landmark Global LTN",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 63,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/lasership.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "LaserShip",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 64,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/purolator.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Purolator",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 65,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/s10.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "S10 International Standard",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 66,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/speedee.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Spee-Dee Delivery",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 67,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/ups.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "UPS",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 68,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/yodel.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Yodel",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 69,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/yunexpress.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "YunExpress",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 70,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/amazon.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Amazon",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 71,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/canadapost.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Canada Post",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 72,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/canpar.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Canpar",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 73,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/dhl.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "DHL",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 74,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/dpd.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "DPD",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 75,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/fedex.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "FedEx",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 76,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/landmark.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Landmark Global LTN",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 77,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/lasership.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "LaserShip",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 78,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/old_dominion.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Old Dominion Freight Line",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 79,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/ontrac.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "OnTrac",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 80,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/purolator.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Purolator",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 81,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/s10.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "S10 International Standard",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 82,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/speedee.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Spee-Dee Delivery",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 83,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/ups.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "UPS",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 84,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/usps.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "United States Postal Service",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 85,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/yodel.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Yodel",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 86,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/amazon.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Amazon",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 87,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/canpar.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Canpar",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 88,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/dhl.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "DHL",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 89,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/dpd.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "DPD",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 90,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/fedex.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "FedEx",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 91,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/lasership.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "LaserShip",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 92,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/old_dominion.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Old Dominion Freight Line",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 93,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/ontrac.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "OnTrac",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 94,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/purolator.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Purolator",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 95,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/s10.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "S10 International Standard",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 96,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/speedee.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Spee-Dee Delivery",
+      "localContractCheck": {
+        "scenario": "tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 97,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/ups.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "UPS",
+      "localContractCheck": {
+        "scenario": "no_tracks",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 98,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/usps.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "United States Postal Service",
+      "localContractCheck": {
+        "scenario": "captcha",
+        "http": 422,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 99,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/yodel.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Yodel",
+      "localContractCheck": {
+        "scenario": "fallback",
+        "http": 200,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    },
+    {
+      "case": 100,
+      "source": "https://github.com/jkeen/tracking_number_data/blob/03af203a4eb34981fa79b9670b20ab7945a96f2d/couriers/amazon.json",
+      "sourceKind": "开源格式测试样例",
+      "sampleCarrier": "Amazon",
+      "localContractCheck": {
+        "scenario": "upstream_unavailable",
+        "http": 502,
+        "passed": true
+      },
+      "kdniaoWeb": null
+    }
+  ]
+}
