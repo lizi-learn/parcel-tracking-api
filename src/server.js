@@ -24,6 +24,8 @@ try {
     merchantId: env.KDNIAO_EBUSINESS_ID?.trim(),
     apiKey: env.KDNIAO_API_KEY?.trim(),
     pythonBin: env.KDNIAO_WEB_PYTHON || 'python3',
+    useKuaidi100Fallback: env.KUAIDI100_FALLBACK !== 'false',
+    kuaidi100Key: env.KUAIDI100_API_KEY?.trim(),
     timeoutMs: readNumber('UPSTREAM_TIMEOUT_MS', 10000, 100, 60000),
     cacheTtlMs: readNumber('WEB_CACHE_TTL_MS', 900000, 0, 3600000),
   });

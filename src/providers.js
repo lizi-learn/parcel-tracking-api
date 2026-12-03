@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { ApiError } from './errors.js';
+import { createKuaidi100Provider } from './kuaidi100.js';
 import { lookupWebsite } from './web-client.js';
 
 const officialUrl = 'https://api.kdniao.com/Ebusiness/EbusinessOrderHandle.aspx';
@@ -165,7 +166,7 @@ async function queryWebsite(webLookup, trackingNumber) {
   return result('kdniao-web', trackingNumber, shipperCode || null, events);
 }
 
-function createWebProvider(webLookup, cacheTtlMs) {
+function createWebProvider(webLookup, cacheTtlMs, fallback) {
   const cache = new Map();
   const inFlight = new Map();
 
@@ -174,9 +175,34 @@ function createWebProvider(webLookup, cacheTtlMs) {
     cache.delete(trackingNumber);
   }
 
+  async function queryWithFallback(trackingNumber) {
+    try {
+      return await queryWebsite(webLookup, trackingNumber);
+    } catch (error) {
+      if (!fallback || !canRecover(error)) {
+        throw error;
+      }
+      try {
+        const other = await fallback({ trackingNumber });
+        if (other.traces.length > 0) {
+          return other;
+        }
+      } catch (fallbackError) {
+        if (!(fallbackError instanceof ApiError)) {
+          throw fallbackError;
+        }
+      }
+      throw error;
+    }
+  }
+
+  function canRecover(error) {
+    return error instanceof ApiError && [422, 502, 503, 504].includes(error.status);
+  }
+
   async function refresh(trackingNumber) {
     try {
-      const live = await queryWebsite(webLookup, trackingNumber);
+      const live = await queryWithFallback(trackingNumber);
       if (cacheTtlMs > 0 && live.traces.length > 0) {
         forget(trackingNumber);
         if (cache.size >= maxCachedParcels) {
@@ -189,7 +215,7 @@ function createWebProvider(webLookup, cacheTtlMs) {
       return live;
     } catch (error) {
       const previous = cache.get(trackingNumber)?.result;
-      if (error instanceof ApiError && error.code === 'VERIFICATION_REQUIRED' && previous) {
+      if (canRecover(error) && previous) {
         return {
           ...previous,
           freshness: 'cached',
@@ -219,14 +245,20 @@ export function createProvider({
   timeoutMs,
   pythonBin,
   cacheTtlMs = defaultCacheTtlMs,
+  useKuaidi100Fallback = false,
+  kuaidi100Key,
   fetchImpl = fetch,
   webLookup = (trackingNumber) => lookupWebsite(trackingNumber, timeoutMs, pythonBin),
 }) {
+  const kuaidi100 = createKuaidi100Provider({ fetchImpl, timeoutMs, apiKey: kuaidi100Key });
+  if (name === 'kuaidi100') {
+    return kuaidi100;
+  }
   if (name === 'kdniao-web') {
-    return createWebProvider(webLookup, cacheTtlMs);
+    return createWebProvider(webLookup, cacheTtlMs, useKuaidi100Fallback ? kuaidi100 : null);
   }
   if (name !== 'kdniao') {
-    throw new Error('TRACKING_PROVIDER 必须为 kdniao 或 kdniao-web');
+    throw new Error('TRACKING_PROVIDER 必须为 kdniao-web、kdniao 或 kuaidi100');
   }
   if (!merchantId || !apiKey) {
     throw new Error('kdniao 模式需要 KDNIAO_EBUSINESS_ID 和 KDNIAO_API_KEY');

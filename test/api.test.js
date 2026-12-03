@@ -110,6 +110,53 @@ test('网页验证时只回退到该运单上一次成功的完整轨迹', async
   assert.equal('traces' in rejected, false);
 });
 
+test('快递鸟要求验证时，从快递100返回实时完整轨迹', async (t) => {
+  const track = createProvider({
+    name: 'kdniao-web',
+    timeoutMs: 1000,
+    useKuaidi100Fallback: true,
+    webLookup: async () => ({
+      status: 200, data: { code: 200, data: { traces: [{ acceptTime: '2026-01-01 09:00:00 ' }] } },
+    }),
+    fetchImpl: async (url) => {
+      assert.equal(url.origin, 'https://api.kuaidi100.com');
+      assert.equal(url.pathname, '/stdio/queryTrace');
+      assert.equal(url.searchParams.get('key'), 'null');
+      assert.equal(url.searchParams.get('kuaidiNum'), trackingNumber);
+      return new Response([
+        '- **快递公司**： EMS',
+        '- **快递单号**： DEMO123456',
+        '- **物流状态**： 代签',
+        '|时间|状态|详情|',
+        '|--|--|--|',
+        '|2026-01-01 09:00:00|揽收|已揽收|',
+        '|2026-01-01 14:00:00|代签|物业代收|',
+      ].join('\n'));
+    },
+  });
+  const response = await post(await serve(t, track), { trackingNumber });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.provider, 'kuaidi100');
+  assert.equal(result.freshness, 'live');
+  assert.equal(result.status, 'delivered');
+  assert.equal(result.latest.description, '物业代收');
+  assert.equal(result.traces.length, 2);
+});
+
+test('备用渠道缺少轨迹时保留原查询错误', async () => {
+  const track = createProvider({
+    name: 'kdniao-web',
+    timeoutMs: 1000,
+    useKuaidi100Fallback: true,
+    webLookup: async () => ({
+      status: 200, data: { code: 200, data: { traces: [], specialShipper: 1 } },
+    }),
+    fetchImpl: async () => new Response('BusinessException|无匹配快递公司'),
+  });
+  await assert.rejects(track({ trackingNumber }), { status: 422, code: 'VERIFICATION_REQUIRED' });
+});
+
 test('同一运单的并发查件共用一次网页请求', async () => {
   let calls = 0;
   const { promise, resolve } = Promise.withResolvers();

@@ -19,7 +19,11 @@ curl -sS http://127.0.0.1:3000/v1/track \
   --json '{"trackingNumber":"DEMO123456"}'
 ```
 
-网页模式使用同一个 Python 会话打开快递鸟的查件页，再提交运单号并读取轨迹。上游要求验证码或隐私验证时，API 优先返回最近一次完整查询的缓存并保留原查询时间。没有可用缓存时返回 `VERIFICATION_REQUIRED`，错误包含快递鸟验证链接。 [快递鸟公开查件](https://www.kdniao.com/)
+网页模式使用同一个 Python 会话打开快递鸟的查件页，再提交运单号并读取轨迹。遇到验证或上游故障时，服务默认改用快递100官方查询接口。两条渠道都取不到实时轨迹时，返回可用的近期缓存。 [快递鸟公开查件](https://www.kdniao.com/)
+
+## 使用快递100官方查询
+
+设置 `TRACKING_PROVIDER=kuaidi100` 后直接使用快递100，只需要 Node.js。默认网页模式也用它作为备用渠道。快递100为这项接口提供有限的免费额度，有专属 Key 时可设置 `KUAIDI100_API_KEY`。 [快递100官方文档](https://api.kuaidi100.com/document/skills-product-docs)
 
 ## 接入快递鸟官方 API
 
@@ -31,7 +35,9 @@ cp .env.example .env
 
 | 配置项 | 默认值 | 用途 |
 | --- | --- | --- |
-| `TRACKING_PROVIDER` | `kdniao-web` | `kdniao-web` 为网页模式，`kdniao` 为官方模式 |
+| `TRACKING_PROVIDER` | `kdniao-web` | `kdniao-web` 为快递鸟网页模式，`kdniao` 为快递鸟官方模式，`kuaidi100` 为快递100官方模式 |
+| `KUAIDI100_FALLBACK` | `true` | 网页模式的备用开关，设为 `false` 仅向快递鸟查询 |
+| `KUAIDI100_API_KEY` | 空 | 快递100查询 Key，留空使用官方免费额度 |
 | `KDNIAO_WEB_PYTHON` | `python3` | 网页模式使用的 Python 命令或路径 |
 | `HOST` | `127.0.0.1` | 监听地址 |
 | `PORT` | `3000` | 监听端口 |
@@ -80,7 +86,7 @@ cp .env.example .env
 
 `status` 可能为 `no_tracking`、`picked_up`、`in_transit`、`out_for_delivery`、`available_for_pickup`、`delivered`、`returning`、`returned`、`exception` 或 `unknown`。`statusCode` 保留上游状态码，节点的 `code` 保留上游事件码。
 
-网页模式会合并同一运单的并发请求。遇到验证时，如果进程内存在该运单的近期完整轨迹，返回 HTTP 200 和 `freshness: "cached"`。原查询时间保存在 `checkedAt`，本次刷新失败原因和验证链接保存在 `refreshError`。这一响应中的轨迹是上一次查询所得。
+网页模式会合并同一运单的并发请求。快递100在备用查询成功时返回 `provider: "kuaidi100"` 和 `freshness: "live"`，并使用原始状态文字作为 `statusCode`。实时查询失败且进程内存在该运单的近期完整轨迹时，返回 HTTP 200 和 `freshness: "cached"`。原查询时间保存在 `checkedAt`，本次刷新的失败原因保存在 `refreshError`。遇到验证时，该字段还包含验证链接。这一响应中的轨迹是上一次查询所得。
 
 查询成功但没有轨迹时返回 HTTP 200，`latest` 为 `null`，`traces` 为空数组。错误响应形如 `{"error":{"code":"INVALID_TRACKING_NUMBER","message":"…"}}`。
 
